@@ -1100,11 +1100,20 @@ class MainWindow(QMainWindow):
                 self.log_message(f"PID格式错误: {pid_item.text()}")
                 return
             
-            # 获取进程名称（在第0列）
-            name_item = self.process_table.item(row, 0)
+            # 获取进程名称（在第2列）
+            name_item = self.process_table.item(row, 2)
             process_name = name_item.text() if name_item else f"PID_{pid}"
             
+            # 添加详细的调试日志
             self.log_message(f"双击进程: {process_name} (PID: {pid})")
+            
+            if self.debug_mode_enabled:
+                print(f"[DEBUG] 双击事件详情:")
+                print(f"  - 行号: {row}")
+                print(f"  - PID: {pid}")
+                print(f"  - 进程名: {process_name}")
+                print(f"  - 是否正在抓包: {self.is_capturing}")
+                print(f"  - 进程是否在抓包中: {pid in self.capture_engine.process_captures if self.capture_engine else 'N/A'}")
             
             # 检查进程是否正在抓包
             if self.is_capturing and pid in self.capture_engine.process_captures:
@@ -1144,6 +1153,12 @@ class MainWindow(QMainWindow):
                         if pid not in self.capture_windows:
                             # 创建新的连接信息窗口
                             try:
+                                # 重新获取最新的进程信息
+                                if pid not in processes:
+                                    self.log_message(f"警告: 进程 {pid} 已不存在，无法创建窗口")
+                                    QMessageBox.warning(self, "警告", f"进程 {process_name} (PID: {pid}) 已退出")
+                                    return
+                                
                                 process_name = processes[pid].name
                                 self.log_message(f"正在为进程 {process_name} (PID: {pid}) 创建连接信息窗口...")
                                 
@@ -1153,6 +1168,15 @@ class MainWindow(QMainWindow):
                                 
                                 if not self.process_monitor:
                                     self.log_message(f"警告: 进程监控器不可用，窗口功能可能受限")
+                                
+                                # 添加调试信息
+                                if self.debug_mode_enabled:
+                                    print(f"[DEBUG] 创建CaptureWindow参数:")
+                                    print(f"  - parent: {self}")
+                                    print(f"  - process_id: {pid}")
+                                    print(f"  - process_name: {process_name}")
+                                    print(f"  - capture_engine: {self.capture_engine}")
+                                    print(f"  - process_monitor: {self.process_monitor}")
                                 
                                 # 创建窗口
                                 capture_window = CaptureWindow(self, pid, process_name, self.capture_engine, self.process_monitor)
